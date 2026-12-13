@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bamboo Market — The Little Black Cat</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:Georgia,'Times New Roman',serif;
+    background:radial-gradient(1200px 700px at 50% -10%,#1d3b34 0%,#0c1f1c 55%,#061210 100%);
+    color:#f3e9d2;display:flex;flex-direction:column;align-items:center;
+    min-height:100vh;padding:14px 10px 22px;user-select:none;-webkit-user-select:none;
+  }
+  h1{font-size:26px;letter-spacing:2px;font-weight:normal;color:#f7e7bd;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+  h1 .sub{display:block;text-align:center;font-size:12.5px;letter-spacing:4px;color:#9fc6b4;margin-top:3px;text-transform:uppercase}
+  #hud{
+    width:960px;max-width:98vw;display:flex;justify-content:space-between;align-items:center;gap:8px;
+    margin:12px 0 8px;padding:8px 14px;background:rgba(10,28,24,.72);
+    border:1px solid rgba(212,175,105,.45);border-radius:12px;font-size:15px;
+    box-shadow:0 6px 24px rgba(0,0,0,.45);flex-wrap:wrap;
+  }
+  #hud b{color:#ffd98a;font-weight:normal}
+  #hud .grp{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .hbtn{
+    font-family:inherit;font-size:13.5px;cursor:pointer;color:#f3e9d2;
+    background:rgba(212,175,105,.14);border:1px solid rgba(212,175,105,.55);
+    border-radius:8px;padding:4px 12px;transition:background .15s;
+  }
+  .hbtn:hover{background:rgba(212,175,105,.32)}
+  #stage{position:relative;width:960px;max-width:98vw}
+  canvas#game{
+    display:block;width:100%;height:auto;border-radius:14px;
+    border:1px solid rgba(212,175,105,.5);
+    box-shadow:0 18px 50px rgba(0,0,0,.65),0 0 0 6px rgba(8,22,19,.6);
+    background:#10251f;cursor:pointer;
+  }
+  .overlay{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;background:rgba(5,16,13,.68);backdrop-filter:blur(2px);
+    border-radius:14px;padding:24px;z-index:5;
+  }
+  .overlay.hidden{display:none}
+  .overlay h2{font-size:42px;font-weight:normal;letter-spacing:3px;color:#f7e7bd;text-shadow:0 3px 18px rgba(0,0,0,.8);margin-bottom:6px}
+  .overlay h3{font-size:15px;font-weight:normal;letter-spacing:5px;color:#9fc6b4;text-transform:uppercase;margin-bottom:18px}
+  .overlay p{max-width:560px;line-height:1.65;font-size:16px;color:#e8dcbf;margin-bottom:14px}
+  .overlay .keys{font-size:14px;color:#b9d4c6;line-height:1.9;margin-bottom:20px}
+  .overlay .keys span{
+    display:inline-block;background:rgba(243,233,210,.12);border:1px solid rgba(243,233,210,.4);
+    border-bottom-width:3px;border-radius:6px;padding:0 8px;margin:0 2px;font-family:monospace;font-size:13px;color:#fff;
+  }
+  .bigbtn{
+    font-family:inherit;font-size:19px;letter-spacing:2px;cursor:pointer;
+    color:#23180a;background:linear-gradient(180deg,#ffe3a1,#e9b95c);
+    border:none;border-radius:12px;padding:13px 42px;
+    box-shadow:0 8px 26px rgba(233,185,92,.35),inset 0 1px 0 #fff8;
+    transition:transform .12s,box-shadow .12s;
+  }
+  .bigbtn:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(233,185,92,.5),inset 0 1px 0 #fff8}
+  .stats{font-size:17px;line-height:2;color:#e8dcbf;margin-bottom:20px}
+  .stats b{color:#ffd98a;font-weight:normal}
+  #toast{
+    position:absolute;left:50%;top:18px;transform:translateX(-50%);z-index:6;
+    background:rgba(8,24,20,.88);border:1px solid rgba(212,175,105,.6);color:#ffe9b8;
+    padding:8px 20px;border-radius:999px;font-size:15px;letter-spacing:1px;
+    opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;
+  }
+  #foot{margin-top:10px;font-size:13px;color:#7fa695;letter-spacing:1px;text-align:center}
+</style>
+</head>
+<body>
+<h1>BAMBOO MARKET<span class="sub">The Little Black Cat</span></h1>
+
+<div id="hud">
+  <div class="grp">
+    <span>Level <b id="hLevel">1 / 5</b></span>
+    <span>Lives <b id="hLives">♥♥♥</b></span>
+    <span>Key <b id="hKey">—</b></span>
+    <span>Talismans <b id="hTal">0 / 0</b></span>
+  </div>
+  <div class="grp">
+    <span>Time <b id="hTime">0:00</b></span>
+    <span>Steps <b id="hSteps">0</b></span>
+    <button class="hbtn" id="btnPause">Pause (P)</button>
+    <button class="hbtn" id="btnMute">Sound: On (M)</button>
+    <button class="hbtn" id="btnRestart">Restart (R)</button>
+  </div>
+</div>
+
+<div id="stage">
+  <canvas id="game" width="960" height="640"></canvas>
+  <div id="toast"></div>
+
+  <div class="overlay" id="ovStart">
+    <h2>Bamboo Market</h2>
+    <h3>The Little Black Cat</h3>
+    <p>Night has fallen on the riverside market. A little black cat slips between the bamboo stalls,
+       gathering lost <b style="color:#ffd98a">talismans</b>, hunting for the <b style="color:#ffd98a">brass key</b>,
+       and dodging the paper guards who patrol the lanes. Find the key, unlock the red gate, and slip home — five lanes deep.</p>
+    <div class="keys">
+      Move <span>W</span><span>A</span><span>S</span><span>D</span> or <span>←</span><span>↑</span><span>↓</span><span>→</span>
+      &nbsp;·&nbsp; or <b>click a lane</b> and the cat will pad there<br>
+      Pause <span>P</span> &nbsp;·&nbsp; Restart <span>R</span> &nbsp;·&nbsp; Mute <span>M</span>
+    </div>
+    <button class="bigbtn" id="btnStart">Begin the Night</button>
+  </div>
+
+  <div class="overlay hidden" id="ovPause">
+    <h2>Paused</h2>
+    <h3>The cat sits and waits</h3>
+    <button class="bigbtn" id="btnResume">Resume</button>
+  </div>
+
+  <div class="overlay hidden" id="ovLevel">
+    <h2 id="lvTitle">Lane Cleared</h2>
+    <h3 id="lvSub">The gate swings open</h3>
+    <div class="stats" id="lvStats"></div>
+    <button class="bigbtn" id="btnNext">Next Lane</button>
+  </div>
+
+  <div class="overlay hidden" id="ovEnd">
+    <h2 id="endTitle">Home Before Dawn</h2>
+    <h3 id="endSub">The little cat made it</h3>
+    <div class="stats" id="endStats"></div>
+    <button class="bigbtn" id="btnAgain">Play Again</button>
+  </div>
+</div>
+
+<div id="foot">Collect every talisman for a perfect night · Paper guards chase what they can reach — break line of sight around corners</div>
+
+<script>
+'use strict';
+/* ================= Bamboo Market — The Little Black Cat =================
+   A complete, original, offline maze game. No network, no assets.
+   Maze: recursive backtracker with a few loops carved for escape routes.
+   Guards: BFS patrol; they hunt when the cat is within reach on the graph.
+===================================================================== */
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+
+/* ---------- seeded RNG (each level has its own seed) ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+/* ---------- levels ---------- */
+const LEVELS = [
+  {cols:15, rows:11, guards:1, talismans:3, guardSpeed:1.55, seed:1201, name:'First Lane'},
+  {cols:17, rows:11, guards:2, talismans:4, guardSpeed:1.75, seed:3407, name:'Stall Row'},
+  {cols:19, rows:13, guards:2, talismans:5, guardSpeed:1.95, seed:5911, name:'Bamboo Bend'},
+  {cols:21, rows:13, guards:3, talismans:6, guardSpeed:2.15, seed:7823, name:'Paper Alley'},
+  {cols:23, rows:15, guards:4, talismans:7, guardSpeed:2.35, seed:9641, name:'The Deep Market'},
+];
+
+/* ---------- state ---------- */
+const S = {
+  mode:'start',           // start | play | pause | level | end
+  level:0, lives:3, hasKey:false,
+  talGot:0, talTotal:0, talAll:0, talAllTotal:0,
+  time:0, levelTime:0, steps:0, levelSteps:0,
+  grid:[], cols:0, rows:0, tile:32, ox:0, oy:0,
+  cat:{x:1.5,y:1.5,dir:1,moving:false,invuln:0,path:[],lastTile:'1,1'},
+  guards:[], talismans:[], key:null, door:null,
+  particles:[], floaters:[], decor:[], rng:Math.random,
+  muted:false, shake:0, won:false,
+};
+const keys = {};
+let lastTs = 0;
+
+/* ---------- audio (synthesised, no files) ---------- */
+let AC = null;
+function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); return AC; }
+function tone(freq, dur, type, vol, slideTo){
+  if(S.muted) return; const ac = audio(); if(!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type||'sine'; o.frequency.setValueAtTime(freq, ac.currentTime);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ac.currentTime+dur);
+  g.gain.setValueAtTime(vol||0.12, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime+dur);
+  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime+dur+0.02);
+}
+const sfx = {
+  talisman(){ tone(880,.14,'sine',.12,1320); setTimeout(()=>tone(1320,.18,'sine',.09,1760),70); },
+  key(){ [660,880,1100].forEach((f,i)=>setTimeout(()=>tone(f,.16,'triangle',.13),i*85)); },
+  hurt(){ tone(300,.28,'sawtooth',.10,110); },
+  door(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.24,'triangle',.12),i*110)); },
+  step(){ tone(190+Math.random()*40,.05,'sine',.018); },
+  click(){ tone(720,.07,'triangle',.08); },
+};
+
+/* ---------- maze generation ---------- */
+function genMaze(cols, rows, rng){
+  const g = Array.from({length:rows},()=>Array(cols).fill(1));
+  const stack = [[1,1]]; g[1][1] = 0;
+  const dirs = [[2,0],[-2,0],[0,2],[0,-2]];
+  while(stack.length){
+    const [x,y] = stack[stack.length-1];
+    const opts = dirs.filter(([dx,dy])=>{
+      const nx=x+dx, ny=y+dy;
+      return nx>0 && ny>0 && nx<cols-1 && ny<rows-1 && g[ny][nx]===1;
+    });
+    if(!opts.length){ stack.pop(); continue; }
+    const [dx,dy] = opts[(rng()*opts.length)|0];
+    g[y+dy/2][x+dx/2] = 0; g[y+dy][x+dx] = 0;
+    stack.push([x+dx,y+dy]);
+  }
+  // carve a few loops so the cat can break a chase
+  let loops = Math.floor(cols*rows/55);
+  while(loops>0){
+    const x = 1+((rng()*(cols-2))|0), y = 1+((rng()*(rows-2))|0);
+    if(g[y][x]===1 && ((g[y][x-1]===0&&g[y][x+1]===0)||(g[y-1][x]===0&&g[y+1][x]===0))){
+      g[y][x]=0; loops--;
+    }
+  }
+  return g;
+}
+function bfs(sx,sy){
+  const dist = Array.from({length:S.rows},()=>Array(S.cols).fill(-1));
+  const prev = new Map(); const q=[[sx,sy]]; dist[sy][sx]=0;
+  while(q.length){
+    const [x,y]=q.shift();
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx, ny=y+dy;
+      if(nx<0||ny<0||nx>=S.cols||ny>=S.rows) continue;
+      if(S.grid[ny][nx]===1 || dist[ny][nx]!==-1) continue;
+      dist[ny][nx]=dist[y][x]+1; prev.set(nx+','+ny, x+','+y); q.push([nx,ny]);
+    }
+  }
+  return {dist, prev};
+}
+function pathTo(sx,sy,tx,ty){
+  const {dist,prev} = bfs(sx,sy);
+  if(dist[ty][tx]<0) return [];
+  const path=[]; let cur=tx+','+ty;
+  while(cur !== sx+','+sy){ const [x,y]=cur.split(',').map(Number); path.unshift([x,y]); cur=prev.get(cur); if(!cur) break; }
+  return path;
+}
+
+/* ---------- level setup ---------- */
+function loadLevel(idx, keepScore){
+  const L = LEVELS[idx];
+  S.level = idx; S.cols = L.cols; S.rows = L.rows;
+  S.rng = mulberry32(L.seed);
+  S.grid = genMaze(L.cols, L.rows, S.rng);
+  S.tile = Math.min((W-56)/L.cols, (H-84)/L.rows);
+  S.ox = (W - S.tile*L.cols)/2; S.oy = (H - S.tile*L.rows)/2 + 14;
+  S.hasKey = false; S.talGot = 0; S.talTotal = L.talismans;
+  S.levelTime = 0; S.levelSteps = 0;
+  if(!keepScore){ S.time=0; S.steps=0; S.talAll=0; S.talAllTotal=0; S.lives=3; }
+  S.talAllTotal += L.talismans;
+
+  const {dist} = bfs(1,1);
+  const floors = [];
+  for(let y=0;y<S.rows;y++) for(let x=0;x<S.cols;x++)
+    if(S.grid[y][x]===0 && dist[y][x]>0) floors.push({x,y,d:dist[y][x]});
+  floors.sort((a,b)=>b.d-a.d);
+  const used = new Set(['1,1']);
+  const take = (minD, spread)=>{
+    for(let tries=0;tries<300;tries++){
+      const c = floors[(S.rng()*Math.min(floors.length, spread||floors.length))|0];
+      const k = c.x+','+c.y;
+      if(c.d>=minD && !used.has(k)){ used.add(k); return c; }
+    }
+    const c = floors.find(f=>!used.has(f.x+','+f.y)); used.add(c.x+','+c.y); return c;
+  };
+  S.door = floors[0]; used.add(S.door.x+','+S.door.y);
+  S.key = take(Math.floor(floors[0].d*0.45));
+  S.talismans = [];
+  for(let i=0;i<L.talismans;i++){ const c=take(4); S.talismans.push({x:c.x,y:c.y,got:false,ph:S.rng()*6.28}); }
+  S.guards = [];
+  for(let i=0;i<L.guards;i++){
+    const c = take(Math.floor(floors[0].d*0.35));
+    S.guards.push({x:c.x+.5,y:c.y+.5,path:[],repath:S.rng()*0.6,speed:L.guardSpeed*(0.92+S.rng()*0.16),ph:S.rng()*6.28,hunting:false});
+  }
+  // market dressing on wall tops: crates, jars, string-light bulbs
+  S.decor = [];
+  for(let y=0;y<S.rows;y++) for(let x=0;x<S.cols;x++){
+    if(S.grid[y][x]===1 && S.rng()<0.16)
+      S.decor.push({x,y,kind:(S.rng()*3)|0,ph:S.rng()*6.28});
+  }
+  S.cat = {x:1.5,y:1.5,dir:1,moving:false,invuln:0,path:[],lastTile:'1,1'};
+  S.particles=[]; S.floaters=[];
+  updateHUD();
+}
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+function fmt(t){ const m=(t/60)|0, s=(t%60)|0; return m+':'+String(s).padStart(2,'0'); }
+function updateHUD(){
+  $('hLevel').textContent = (S.level+1)+' / '+LEVELS.length;
+  $('hLives').textContent = '♥'.repeat(Math.max(0,S.lives)) + '♡'.repeat(Math.max(0,3-S.lives));
+  $('hKey').textContent = S.hasKey ? '🗝 held' : '—';
+  $('hTal').textContent = S.talGot+' / '+S.talTotal;
+  $('hTime').textContent = fmt(S.time);
+  $('hSteps').textContent = S.steps;
+}
+let toastTimer=null;
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.style.opacity=1;
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.style.opacity=0,2200);
+}
+function show(id){ ['ovStart','ovPause','ovLevel','ovEnd'].forEach(o=>$(o).classList.toggle('hidden', o!==id)); if(!id) ['ovStart','ovPause','ovLevel','ovEnd'].forEach(o=>$(o).classList.add('hidden')); }
+function burst(x,y,color,n){
+  for(let i=0;i<(n||14);i++){
+    const a=Math.random()*6.28, sp=0.6+Math.random()*2.2;
+    S.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-0.8,life:0.7+Math.random()*0.5,t:0,color,r:2+Math.random()*3});
+  }
+}
+function floater(x,y,text,color){ S.floaters.push({x,y,text,color:color||'#ffe9b8',t:0}); }
+function solidAt(px,py){
+  const tx=Math.floor(px), ty=Math.floor(py);
+  if(tx<0||ty<0||tx>=S.cols||ty>=S.rows) return true;
+  return S.grid[ty][tx]===1;
+}
+function collideMove(e, dx, dy, r){
+  // axis separated, circle vs grid
+  let nx = e.x+dx;
+  if(!solidAt(nx+Math.sign(dx)*r, e.y-r*0.8) && !solidAt(nx+Math.sign(dx)*r, e.y+r*0.8)) e.x=nx;
+  let ny = e.y+dy;
+  if(!solidAt(e.x-r*0.8, ny+Math.sign(dy)*r) && !solidAt(e.x+r*0.8, ny+Math.sign(dy)*r)) e.y=ny;
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  if(S.mode!=='play') return;
+  S.time+=dt; S.levelTime+=dt;
+  const cat=S.cat;
+  if(cat.invuln>0) cat.invuln-=dt;
+  if(S.shake>0) S.shake=Math.max(0,S.shake-dt*2.4);
+
+  // keyboard direction
+  let dx=0, dy=0;
+  if(keys['arrowleft']||keys['a']) dx-=1;
+  if(keys['arrowright']||keys['d']) dx+=1;
+  if(keys['arrowup']||keys['w']) dy-=1;
+  if(keys['arrowdown']||keys['s']) dy+=1;
+  const speed=5.6;
+  cat.moving=false;
+  if(dx||dy){
+    cat.path=[];
+    const len=Math.hypot(dx,dy);
+    collideMove(cat, dx/len*speed*dt, dy/len*speed*dt, 0.32);
+    if(dx) cat.dir=Math.sign(dx);
+    cat.moving=true;
+  } else if(cat.path.length){
+    const [tx,ty]=cat.path[0];
+    const gx=tx+.5, gy=ty+.5, ddx=gx-cat.x, ddy=gy-cat.y, d=Math.hypot(ddx,ddy);
+    if(d<0.06){ cat.path.shift(); }
+    else{
+      collideMove(cat, ddx/d*speed*dt, ddy/d*speed*dt, 0.32);
+      if(Math.abs(ddx)>0.05) cat.dir=Math.sign(ddx);
+      cat.moving=true;
+    }
+  }
+  if(cat.moving && Math.random()<dt*7) sfx.step();
+
+  const tileKey=Math.floor(cat.x)+','+Math.floor(cat.y);
+  if(tileKey!==cat.lastTile){ cat.lastTile=tileKey; S.steps++; S.levelSteps++; }
+
+  // pickups
+  for(const t of S.talismans){
+    if(!t.got && Math.hypot(cat.x-(t.x+.5), cat.y-(t.y+.5))<0.55){
+      t.got=true; S.talGot++; S.talAll++; sfx.talisman();
+      burst(t.x+.5,t.y+.5,'#ffd98a',16); floater(t.x+.5,t.y,'Talisman '+S.talGot+'/'+S.talTotal);
+      if(S.talGot===S.talTotal) toast('Every talisman found — a perfect lane!');
+      updateHUD();
+    }
+  }
+  if(S.key && Math.hypot(cat.x-(S.key.x+.5), cat.y-(S.key.y+.5))<0.55){
+    burst(S.key.x+.5,S.key.y+.5,'#ffe9a8',22); floater(S.key.x+.5,S.key.y,'Brass key!');
+    S.key=null; S.hasKey=true; sfx.key(); toast('Key found — the red gate can open'); updateHUD();
+  }
+  // door
+  if(Math.hypot(cat.x-(S.door.x+.5), cat.y-(S.door.y+.5))<0.5){
+    if(S.hasKey){ levelCleared(); return; }
+    if(!S._doorHint || S.time-S._doorHint>3){ S._doorHint=S.time; toast('Locked. Find the brass key first.'); tone(220,.15,'triangle',.09); }
+  }
+
+  // guards
+  const ctxTile=[Math.floor(cat.x),Math.floor(cat.y)];
+  const {dist:catDist}=bfs(ctxTile[0],ctxTile[1]);
+  for(const g of S.guards){
+    g.repath-=dt;
+    const gt=[Math.floor(g.x),Math.floor(g.y)];
+    const dHere = (gt[1]>=0&&gt[1]<S.rows&&gt[0]>=0&&gt[0]<S.cols) ? catDist[gt[1]][gt[0]] : 99;
+    g.hunting = dHere>=0 && dHere<=6;
+    if(g.repath<=0 || !g.path.length){
+      g.repath = g.hunting?0.35:0.9;
+      let target;
+      if(g.hunting) target=ctxTile;
+      else{
+        // patrol: wander to a random reachable lane
+        for(let i=0;i<24;i++){
+          const rx=(Math.random()*S.cols)|0, ry=(Math.random()*S.rows)|0;
+          if(S.grid[ry][rx]===0 && catDist[ry][rx]>3){ target=[rx,ry]; break; }
+        }
+        if(!target) target=gt;
+      }
+      g.path = pathTo(gt[0],gt[1],target[0],target[1]);
+    }
+    if(g.path.length){
+      const [tx,ty]=g.path[0], gx=tx+.5, gy=ty+.5;
+      const ddx=gx-g.x, ddy=gy-g.y, d=Math.hypot(ddx,ddy);
+      const sp=g.speed*(g.hunting?1.18:0.82);
+      if(d<0.07) g.path.shift();
+      else { g.x+=ddx/d*sp*dt; g.y+=ddy/d*sp*dt; }
+    }
+    if(cat.invuln<=0 && Math.hypot(cat.x-g.x,cat.y-g.y)<0.52){
+      S.lives--; sfx.hurt(); S.shake=1; burst(cat.x,cat.y,'#ff9d8a',20);
+      updateHUD();
+      if(S.lives<=0){ gameOver(false); return; }
+      toast('Caught by a paper guard! '+S.lives+(S.lives===1?' life':' lives')+' left');
+      cat.x=1.5; cat.y=1.5; cat.path=[]; cat.invuln=2.2; cat.lastTile='1,1';
+    }
+  }
+
+  for(const p of S.particles){ p.t+=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=2.4*dt; }
+  S.particles=S.particles.filter(p=>p.t<p.life);
+  for(const f of S.floaters){ f.t+=dt; f.y-=dt*0.55; }
+  S.floaters=S.floaters.filter(f=>f.t<1.4);
+  updateHUD();
+}
+
+function levelCleared(){
+  sfx.door(); burst(S.door.x+.5,S.door.y+.5,'#ffd98a',34);
+  if(S.level>=LEVELS.length-1){ gameOver(true); return; }
+  S.mode='level';
+  $('lvTitle').textContent = LEVELS[S.level].name+' Cleared';
+  $('lvSub').textContent = 'Lane '+(S.level+1)+' of '+LEVELS.length+' · next: '+LEVELS[S.level+1].name;
+  $('lvStats').innerHTML =
+    'Time <b>'+fmt(S.levelTime)+'</b> · Steps <b>'+S.levelSteps+'</b><br>'+
+    'Talismans <b>'+S.talGot+' / '+S.talTotal+'</b>'+(S.talGot===S.talTotal?' — perfect!':'')+'<br>'+
+    'Lives left <b>'+'♥'.repeat(S.lives)+'</b>';
+  show('ovLevel');
+}
+function gameOver(won){
+  S.mode='end'; S.won=won;
+  $('endTitle').textContent = won?'Home Before Dawn':'Caught in the Lanes';
+  $('endSub').textContent = won?'The little black cat made it through the market':'The paper guards send the cat home empty-pawed';
+  $('endStats').innerHTML =
+    'Lanes cleared <b>'+(won?LEVELS.length:S.level)+' / '+LEVELS.length+'</b><br>'+
+    'Talismans <b>'+S.talAll+' / '+S.talAllTotal+'</b><br>'+
+    'Total time <b>'+fmt(S.time)+'</b> · Steps <b>'+S.steps+'</b>';
+  $('btnAgain').textContent = won?'Play Again':'Try Again';
+  show('ovEnd');
+}
+function startGame(){ audio(); loadLevel(0,false); S.mode='play'; show(null); toast(LEVELS[0].name+' — find the brass key'); }
+
+/* ---------- drawing ---------- */
+function px(x){ return S.ox + x*S.tile; }
+function py(y){ return S.oy + y*S.tile; }
+
+function draw(now){
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  if(S.shake>0) ctx.translate((Math.random()-.5)*10*S.shake,(Math.random()-.5)*10*S.shake);
+  const t=S.tile, time=now/1000;
+
+  // night backdrop: river sheen + distant stalls
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#0d2a24'); bg.addColorStop(.7,'#0a201b'); bg.addColorStop(1,'#071612');
+  ctx.fillStyle=bg; ctx.fillRect(-14,-14,W+28,H+28);
+  ctx.fillStyle='rgba(159,198,180,.16)';
+  for(let i=0;i<46;i++){ const sx=(i*173)%W, sy=(i*97)%70+6; ctx.beginPath(); ctx.arc(sx,sy,i%3?1.1:1.9,0,6.29); ctx.fill(); }
+  // crescent moon
+  ctx.fillStyle='#f7e7bd'; ctx.beginPath(); ctx.arc(W-64,44,17,0,6.29); ctx.fill();
+  ctx.fillStyle='#0d2a24'; ctx.beginPath(); ctx.arc(W-55,38,15,0,6.29); ctx.fill();
+
+  // floor
+  for(let y=0;y<S.rows;y++) for(let x=0;x<S.cols;x++){
+    if(S.grid[y][x]!==0) continue;
+    ctx.fillStyle = (x+y)%2 ? '#17382f' : '#143129';
+    ctx.fillRect(px(x),py(y),t+0.5,t+0.5);
+    ctx.strokeStyle='rgba(0,0,0,.18)'; ctx.lineWidth=1;
+    ctx.strokeRect(px(x)+.5,py(y)+.5,t-1,t-1);
+    if((x*7+y*13)%9===0){ ctx.fillStyle='rgba(243,233,210,.05)'; ctx.beginPath(); ctx.arc(px(x)+t/2,py(y)+t/2,t*0.16,0,6.29); ctx.fill(); }
+  }
+  // start rug
+  ctx.fillStyle='rgba(190,64,52,.5)';
+  roundRect(px(1)+t*0.14,py(1)+t*0.14,t*0.72,t*0.72,t*0.14); ctx.fill();
+  ctx.strokeStyle='rgba(255,217,138,.65)'; ctx.lineWidth=1.6;
+  roundRect(px(1)+t*0.22,py(1)+t*0.22,t*0.56,t*0.56,t*0.1); ctx.stroke();
+
+  drawDoor(time);
+  if(S.key) drawKey(S.key.x+.5,S.key.y+.5,time);
+  for(const tl of S.talismans) if(!tl.got) drawTalisman(tl.x+.5,tl.y+.5,time+tl.ph);
+
+  // bamboo walls (drawn after floor items so lanes read clearly)
+  for(let y=0;y<S.rows;y++) for(let x=0;x<S.cols;x++)
+    if(S.grid[y][x]===1) drawWall(x,y);
+  for(const d of S.decor) drawDecor(d,time);
+
+  // click-path dots
+  if(S.cat.path.length){
+    ctx.fillStyle='rgba(255,233,184,.75)';
+    for(let i=0;i<S.cat.path.length;i+=2){
+      const [x,y]=S.cat.path[i];
+      ctx.beginPath(); ctx.arc(px(x+.5),py(y+.5),Math.max(2,t*0.07),0,6.29); ctx.fill();
+    }
+  }
+
+  for(const g of S.guards) drawGuard(g,time);
+  drawCat(time);
+
+  // particles & floaters
+  for(const p of S.particles){
+    ctx.globalAlpha=Math.max(0,1-p.t/p.life); ctx.fillStyle=p.color;
+    ctx.beginPath(); ctx.arc(px(p.x),py(p.y),p.r,0,6.29); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  ctx.font='600 '+Math.max(13,t*0.42)+'px Georgia,serif'; ctx.textAlign='center';
+  for(const f of S.floaters){
+    ctx.globalAlpha=Math.max(0,1-f.t/1.4); ctx.fillStyle=f.color;
+    ctx.shadowColor='rgba(0,0,0,.8)'; ctx.shadowBlur=6;
+    ctx.fillText(f.text,px(f.x),py(f.y)); ctx.shadowBlur=0;
+  }
+  ctx.globalAlpha=1;
+
+  // soft night vignette centred on the cat (gentle, never hides the maze)
+  const cx=px(S.cat.x), cy=py(S.cat.y);
+  const vg=ctx.createRadialGradient(cx,cy,t*3.2,cx,cy,t*11);
+  vg.addColorStop(0,'rgba(2,10,8,0)'); vg.addColorStop(1,'rgba(2,10,8,.42)');
+  ctx.fillStyle=vg; ctx.fillRect(-14,-14,W+28,H+28);
+
+  drawMinimap();
+  ctx.restore();
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function drawWall(x,y){
+  const t=S.tile, X=px(x), Y=py(y);
+  const g=ctx.createLinearGradient(X,Y,X,Y+t);
+  g.addColorStop(0,'#2e6b4f'); g.addColorStop(.55,'#24563f'); g.addColorStop(1,'#173d2c');
+  ctx.fillStyle=g; roundRect(X+1,Y+1,t-2,t-2,Math.min(7,t*0.18)); ctx.fill();
+  // bamboo stalks
+  ctx.strokeStyle='rgba(160,220,180,.30)'; ctx.lineWidth=Math.max(1.4,t*0.055);
+  for(const f of [0.28,0.5,0.72]){
+    ctx.beginPath(); ctx.moveTo(X+t*f,Y+t*0.08); ctx.lineTo(X+t*f,Y+t*0.92); ctx.stroke();
+  }
+  ctx.strokeStyle='rgba(0,0,0,.28)'; ctx.lineWidth=1.2;
+  for(const f of [0.34,0.66]){
+    ctx.beginPath(); ctx.moveTo(X+t*0.08,Y+t*f); ctx.lineTo(X+t*0.92,Y+t*f); ctx.stroke();
+  }
+  // leafy top light
+  ctx.fillStyle='rgba(190,240,200,.20)';
+  ctx.beginPath(); ctx.ellipse(X+t/2,Y+t*0.16,t*0.34,t*0.11,0,0,6.29); ctx.fill();
+  // drop shadow onto lane below
+  if(y+1<S.rows && S.grid[y+1][x]===0){
+    const sg=ctx.createLinearGradient(0,Y+t,0,Y+t*1.32);
+    sg.addColorStop(0,'rgba(0,0,0,.34)'); sg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=sg; ctx.fillRect(X,Y+t,t,t*0.32);
+  }
+}
+function drawDecor(d,time){
+  const t=S.tile, X=px(d.x), Y=py(d.y);
+  if(d.kind===0){ // crate
+    ctx.fillStyle='#8a5a33'; roundRect(X+t*0.24,Y+t*0.3,t*0.52,t*0.44,3); ctx.fill();
+    ctx.strokeStyle='rgba(60,34,14,.8)'; ctx.lineWidth=1.6;
+    ctx.strokeRect(X+t*0.24,Y+t*0.3,t*0.52,t*0.44);
+    ctx.beginPath(); ctx.moveTo(X+t*0.24,Y+t*0.52); ctx.lineTo(X+t*0.76,Y+t*0.52); ctx.stroke();
+  } else if(d.kind===1){ // jar
+    ctx.fillStyle='#3f6f8f';
+    ctx.beginPath(); ctx.ellipse(X+t/2,Y+t*0.58,t*0.2,t*0.26,0,0,6.29); ctx.fill();
+    ctx.fillStyle='#2c5068'; ctx.fillRect(X+t*0.4,Y+t*0.28,t*0.2,t*0.1);
+    ctx.fillStyle='rgba(255,255,255,.35)';
+    ctx.beginPath(); ctx.ellipse(X+t*0.43,Y+t*0.5,t*0.05,t*0.12,-0.4,0,6.29); ctx.fill();
+  } else { // string-light bulb, warm glow
+    const flick=0.82+0.18*Math.sin(time*3+d.ph);
+    const gx=X+t/2, gy=Y+t*0.42;
+    const glow=ctx.createRadialGradient(gx,gy,1,gx,gy,t*0.85);
+    glow.addColorStop(0,'rgba(255,205,110,'+(0.5*flick)+')'); glow.addColorStop(1,'rgba(255,205,110,0)');
+    ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(gx,gy,t*0.85,0,6.29); ctx.fill();
+    ctx.strokeStyle='rgba(20,20,20,.7)'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(gx,Y+t*0.06); ctx.lineTo(gx,gy-t*0.1); ctx.stroke();
+    ctx.fillStyle='#ffd98a'; ctx.beginPath(); ctx.arc(gx,gy,t*0.11,0,6.29); ctx.fill();
+    ctx.fillStyle='#fff3d0'; ctx.beginPath(); ctx.arc(gx-t*0.03,gy-t*0.03,t*0.045,0,6.29); ctx.fill();
+  }
+}
+function drawDoor(time){
+  const t=S.tile, X=px(S.door.x), Y=py(S.door.y), open=S.hasKey;
+  if(open){
+    const glow=ctx.createRadialGradient(X+t/2,Y+t/2,2,X+t/2,Y+t/2,t*1.15);
+    glow.addColorStop(0,'rgba(255,215,130,'+(0.45+0.15*Math.sin(time*4))+')');
+    glow.addColorStop(1,'rgba(255,215,130,0)');
+    ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(X+t/2,Y+t/2,t*1.15,0,6.29); ctx.fill();
+  }
+  // red gate frame
+  ctx.fillStyle='#a83a2c';
+  ctx.fillRect(X+t*0.1,Y+t*0.14,t*0.13,t*0.8);
+  ctx.fillRect(X+t*0.77,Y+t*0.14,t*0.13,t*0.8);
+  ctx.fillRect(X+t*0.02,Y+t*0.06,t*0.96,t*0.13);
+  ctx.fillRect(X+t*0.1,Y+t*0.3,t*0.8,t*0.09);
+  ctx.fillStyle='#7e2a1f';
+  ctx.fillRect(X+t*0.02,Y+t*0.16,t*0.96,t*0.035);
+  // door panels
+  const gap=open?t*0.2:0;
+  ctx.fillStyle=open?'#5d3a22':'#6e452a';
+  ctx.fillRect(X+t*0.23-gap,Y+t*0.4,t*0.27,t*0.54);
+  ctx.fillRect(X+t*0.5+gap,Y+t*0.4,t*0.27,t*0.54);
+  ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1.2;
+  ctx.strokeRect(X+t*0.23-gap,Y+t*0.4,t*0.27,t*0.54);
+  ctx.strokeRect(X+t*0.5+gap,Y+t*0.4,t*0.27,t*0.54);
+  if(!open){ // padlock
+    ctx.strokeStyle='#d8d8d8'; ctx.lineWidth=Math.max(2,t*0.06);
+    ctx.beginPath(); ctx.arc(X+t/2,Y+t*0.6,t*0.1,Math.PI,0); ctx.stroke();
+    ctx.fillStyle='#e9b95c'; roundRect(X+t*0.4,Y+t*0.6,t*0.2,t*0.18,3); ctx.fill();
+    ctx.fillStyle='#5d4310'; ctx.beginPath(); ctx.arc(X+t/2,Y+t*0.68,t*0.035,0,6.29); ctx.fill();
+  } else {
+    ctx.fillStyle='#ffe9b8'; ctx.font='700 '+Math.max(11,t*0.34)+'px Georgia,serif'; ctx.textAlign='center';
+    ctx.fillText('EXIT',X+t/2,Y+t*0.27);
+  }
+}
+function drawKey(x,y,time){
+  const t=S.tile, X=px(x), Y=py(y)+Math.sin(time*3)*t*0.05;
+  const glow=ctx.createRadialGradient(X,Y,1,X,Y,t*0.7);
+  glow.addColorStop(0,'rgba(255,225,150,.55)'); glow.addColorStop(1,'rgba(255,225,150,0)');
+  ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(X,Y,t*0.7,0,6.29); ctx.fill();
+  ctx.strokeStyle='#f2c14e'; ctx.lineWidth=Math.max(2.4,t*0.09); ctx.lineCap='round';
+  ctx.beginPath(); ctx.arc(X-t*0.14,Y-t*0.1,t*0.15,0,6.29); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(X-t*0.03,Y+t*0.01); ctx.lineTo(X+t*0.26,Y+t*0.3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(X+t*0.17,Y+t*0.21); ctx.lineTo(X+t*0.28,Y+t*0.12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(X+t*0.24,Y+t*0.28); ctx.lineTo(X+t*0.35,Y+t*0.19); ctx.stroke();
+}
+function drawTalisman(x,y,time){
+  const t=S.tile, X=px(x), Y=py(y)+Math.sin(time*2.6)*t*0.045;
+  const glow=ctx.createRadialGradient(X,Y,1,X,Y,t*0.62);
+  glow.addColorStop(0,'rgba(255,220,140,.4)'); glow.addColorStop(1,'rgba(255,220,140,0)');
+  ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(X,Y,t*0.62,0,6.29); ctx.fill();
+  ctx.save(); ctx.translate(X,Y); ctx.rotate(Math.sin(time*2.2)*0.09);
+  ctx.fillStyle='#f6d67c'; roundRect(-t*0.16,-t*0.3,t*0.32,t*0.6,3); ctx.fill();
+  ctx.strokeStyle='#b98a2e'; ctx.lineWidth=1.4; roundRect(-t*0.16,-t*0.3,t*0.32,t*0.6,3); ctx.stroke();
+  ctx.strokeStyle='#c0392b'; ctx.lineWidth=Math.max(1.8,t*0.055); ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(-t*0.09,-t*0.2); ctx.lineTo(t*0.09,-t*0.2);
+  ctx.moveTo(0,-t*0.2); ctx.lineTo(0,t*0.02);
+  ctx.moveTo(-t*0.08,-t*0.05); ctx.lineTo(t*0.08,-t*0.05);
+  ctx.moveTo(0,t*0.02); ctx.lineTo(-t*0.09,t*0.22);
+  ctx.moveTo(0,t*0.02); ctx.lineTo(t*0.09,t*0.22);
+  ctx.stroke();
+  ctx.restore();
+}
+function drawGuard(g,time){
+  const t=S.tile, X=px(g.x), Y=py(g.y)+Math.sin(time*3.4+g.ph)*t*0.05;
+  ctx.fillStyle='rgba(0,0,0,.35)';
+  ctx.beginPath(); ctx.ellipse(X,py(g.y)+t*0.36,t*0.26,t*0.09,0,0,6.29); ctx.fill();
+  if(g.hunting){
+    ctx.fillStyle='rgba(255,90,70,.16)';
+    ctx.beginPath(); ctx.arc(X,Y,t*0.62,0,6.29); ctx.fill();
+    ctx.fillStyle='#ff7a5c'; ctx.font='700 '+Math.max(14,t*0.5)+'px Georgia,serif'; ctx.textAlign='center';
+    ctx.fillText('!',X,Y-t*0.58);
+  }
+  // paper robe
+  ctx.fillStyle='#efe6d0';
+  ctx.beginPath();
+  ctx.moveTo(X-t*0.24,Y+t*0.38); ctx.lineTo(X-t*0.15,Y-t*0.12);
+  ctx.lineTo(X+t*0.15,Y-t*0.12); ctx.lineTo(X+t*0.24,Y+t*0.38);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(120,100,70,.55)'; ctx.lineWidth=1.2; ctx.stroke();
+  // red sash + talisman strip on forehead
+  ctx.fillStyle='#b23a2e'; ctx.fillRect(X-t*0.17,Y+t*0.1,t*0.34,t*0.09);
+  ctx.fillStyle='#f6d67c'; ctx.fillRect(X-t*0.07,Y-t*0.46,t*0.14,t*0.3);
+  ctx.strokeStyle='#c0392b'; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.moveTo(X-t*0.04,Y-t*0.4); ctx.lineTo(X+t*0.04,Y-t*0.4);
+  ctx.moveTo(X,Y-t*0.4); ctx.lineTo(X,Y-t*0.22); ctx.stroke();
+  // head + hat
+  ctx.fillStyle='#f3e3c2'; ctx.beginPath(); ctx.arc(X,Y-t*0.24,t*0.17,0,6.29); ctx.fill();
+  ctx.fillStyle='#2c2c34';
+  ctx.beginPath(); ctx.ellipse(X,Y-t*0.38,t*0.27,t*0.08,0,0,6.29); ctx.fill();
+  ctx.fillRect(X-t*0.14,Y-t*0.52,t*0.28,t*0.15);
+  // eyes (glow when hunting)
+  ctx.fillStyle=g.hunting?'#ff4b33':'#333';
+  ctx.beginPath(); ctx.arc(X-t*0.06,Y-t*0.23,t*0.028,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(X+t*0.06,Y-t*0.23,t*0.028,0,6.29); ctx.fill();
+  // sleeves
+  ctx.fillStyle='#e4d7ba';
+  const sway=Math.sin(time*3.4+g.ph)*t*0.04;
+  ctx.beginPath(); ctx.ellipse(X-t*0.24,Y+t*0.08+sway,t*0.09,t*0.17,0.35,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(X+t*0.24,Y+t*0.08-sway,t*0.09,t*0.17,-0.35,0,6.29); ctx.fill();
+}
+function drawCat(time){
+  const cat=S.cat, t=S.tile;
+  if(cat.invuln>0 && Math.floor(time*10)%2===0 && S.mode==='play') ctx.globalAlpha=0.35;
+  const X=px(cat.x), bob=cat.moving?Math.abs(Math.sin(time*13))*t*0.045:Math.sin(time*2.2)*t*0.015;
+  const Y=py(cat.y)-bob, d=cat.dir;
+  ctx.fillStyle='rgba(0,0,0,.4)';
+  ctx.beginPath(); ctx.ellipse(X,py(cat.y)+t*0.34,t*0.3,t*0.1,0,0,6.29); ctx.fill();
+  // tail
+  ctx.strokeStyle='#15151c'; ctx.lineWidth=Math.max(3,t*0.13); ctx.lineCap='round';
+  const wag=Math.sin(time*(cat.moving?9:3.2))*t*0.14;
+  ctx.beginPath();
+  ctx.moveTo(X-d*t*0.26,Y+t*0.18);
+  ctx.quadraticCurveTo(X-d*t*0.52,Y+t*0.05,X-d*t*0.46+wag,Y-t*0.34);
+  ctx.stroke();
+  ctx.fillStyle='#f3e9d2'; ctx.beginPath(); ctx.arc(X-d*t*0.46+wag,Y-t*0.36,t*0.075,0,6.29); ctx.fill();
+  // body
+  ctx.fillStyle='#1b1b24';
+  ctx.beginPath(); ctx.ellipse(X,Y+t*0.1,t*0.32,t*0.25,0,0,6.29); ctx.fill();
+  ctx.fillStyle='rgba(140,170,220,.20)';
+  ctx.beginPath(); ctx.ellipse(X-t*0.08,Y+t*0.0,t*0.2,t*0.12,-0.4,0,6.29); ctx.fill();
+  // paws
+  ctx.fillStyle='#121218';
+  const step=cat.moving?Math.sin(time*13)*t*0.09:0;
+  ctx.beginPath(); ctx.ellipse(X-t*0.16+step,Y+t*0.34,t*0.1,t*0.06,0,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(X+t*0.16-step,Y+t*0.34,t*0.1,t*0.06,0,0,6.29); ctx.fill();
+  // head
+  const HX=X+d*t*0.1, HY=Y-t*0.2;
+  ctx.fillStyle='#1b1b24';
+  // ears
+  for(const s of [-1,1]){
+    ctx.beginPath();
+    ctx.moveTo(HX+s*t*0.2,HY-t*0.12); ctx.lineTo(HX+s*t*0.26,HY-t*0.42); ctx.lineTo(HX+s*t*0.03,HY-t*0.26);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#e58aa5';
+    ctx.beginPath();
+    ctx.moveTo(HX+s*t*0.17,HY-t*0.18); ctx.lineTo(HX+s*t*0.21,HY-t*0.34); ctx.lineTo(HX+s*t*0.08,HY-t*0.24);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#1b1b24';
+  }
+  ctx.beginPath(); ctx.arc(HX,HY,t*0.27,0,6.29); ctx.fill();
+  ctx.fillStyle='rgba(140,170,220,.18)';
+  ctx.beginPath(); ctx.ellipse(HX-t*0.09,HY-t*0.13,t*0.15,t*0.09,-0.4,0,6.29); ctx.fill();
+  // green eyes
+  for(const s of [-1,1]){
+    const ex=HX+d*t*0.05+s*t*0.11;
+    ctx.fillStyle='#8fe388';
+    ctx.beginPath(); ctx.ellipse(ex,HY-t*0.02,t*0.055,t*0.085,0,0,6.29); ctx.fill();
+    ctx.fillStyle='#0c1a0c';
+    ctx.beginPath(); ctx.ellipse(ex,HY-t*0.02,t*0.02,t*0.06,0,0,6.29); ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(ex+t*0.02,HY-t*0.06,t*0.016,0,6.29); ctx.fill();
+  }
+  // nose, mouth, whiskers
+  ctx.fillStyle='#e58aa5';
+  ctx.beginPath(); ctx.arc(HX+d*t*0.05,HY+t*0.1,t*0.032,0,6.29); ctx.fill();
+  ctx.strokeStyle='rgba(243,233,210,.75)'; ctx.lineWidth=1.2;
+  for(const s of [-1,1]) for(let i=0;i<3;i++){
+    ctx.beginPath();
+    ctx.moveTo(HX+d*t*0.05+s*t*0.1,HY+t*(0.06+i*0.05));
+    ctx.lineTo(HX+d*t*0.05+s*t*0.34,HY+t*(0.0+i*0.08));
+    ctx.stroke();
+  }
+  // red collar + bell
+  ctx.strokeStyle='#c0392b'; ctx.lineWidth=Math.max(2.4,t*0.08);
+  ctx.beginPath(); ctx.arc(HX,HY+t*0.16,t*0.2,0.35,Math.PI-0.35); ctx.stroke();
+  ctx.fillStyle='#f2c14e'; ctx.beginPath(); ctx.arc(HX+d*t*0.03,HY+t*0.37,t*0.06,0,6.29); ctx.fill();
+  ctx.globalAlpha=1;
+}
+function drawMinimap(){
+  if(S.mode==='start') return;
+  const mw=118, mh=mw*S.rows/S.cols, mx=W-mw-14, my=14;
+  ctx.fillStyle='rgba(6,20,16,.72)'; roundRect(mx-5,my-5,mw+10,mh+10,8); ctx.fill();
+  ctx.strokeStyle='rgba(212,175,105,.45)'; ctx.lineWidth=1; roundRect(mx-5,my-5,mw+10,mh+10,8); ctx.stroke();
+  const cw=mw/S.cols, ch=mh/S.rows;
+  ctx.fillStyle='rgba(120,190,150,.55)';
+  for(let y=0;y<S.rows;y++) for(let x=0;x<S.cols;x++)
+    if(S.grid[y][x]===1) ctx.fillRect(mx+x*cw,my+y*ch,cw,ch);
+  ctx.fillStyle='#e9b95c';
+  for(const t of S.talismans) if(!t.got) ctx.fillRect(mx+t.x*cw,my+t.y*ch,Math.max(2,cw),Math.max(2,ch));
+  if(S.key){ ctx.fillStyle='#ffe9a8'; ctx.beginPath(); ctx.arc(mx+(S.key.x+.5)*cw,my+(S.key.y+.5)*ch,3,0,6.29); ctx.fill(); }
+  ctx.fillStyle=S.hasKey?'#8fe388':'#c0392b';
+  ctx.fillRect(mx+S.door.x*cw-1,my+S.door.y*ch-1,cw+2,ch+2);
+  ctx.fillStyle='#ff7a5c';
+  for(const g of S.guards){ ctx.beginPath(); ctx.arc(mx+g.x*cw,my+g.y*ch,2.6,0,6.29); ctx.fill(); }
+  ctx.fillStyle='#fff';
+  ctx.beginPath(); ctx.arc(mx+S.cat.x*cw,my+S.cat.y*ch,3.2,0,6.29); ctx.fill();
+  ctx.strokeStyle='#15151c'; ctx.lineWidth=1.2; ctx.stroke();
+}
+
+/* ---------- main loop ---------- */
+function frame(ts){
+  const dt=Math.min(0.05,(ts-lastTs)/1000||0.016); lastTs=ts;
+  update(dt); draw(ts);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- input ---------- */
+window.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+  keys[k]=true;
+  if(k==='m') toggleMute();
+  if(k==='p'||k==='escape'){
+    if(S.mode==='play'){ S.mode='pause'; show('ovPause'); }
+    else if(S.mode==='pause'){ S.mode='play'; show(null); }
+  }
+  if(k==='r' && (S.mode==='play'||S.mode==='pause')){ loadLevel(S.level,true); S.mode='play'; show(null); toast('Lane restarted'); }
+  if(k==='enter'||k===' '){
+    if(S.mode==='start') startGame();
+    else if(S.mode==='level') nextLevel();
+    else if(S.mode==='end') startGame();
+  }
+});
+window.addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
+
+cv.addEventListener('click',e=>{
+  if(S.mode!=='play') return;
+  const r=cv.getBoundingClientRect();
+  const mx=(e.clientX-r.left)*W/r.width, my=(e.clientY-r.top)*H/r.height;
+  const tx=Math.floor((mx-S.ox)/S.tile), ty=Math.floor((my-S.oy)/S.tile);
+  if(tx<0||ty<0||tx>=S.cols||ty>=S.rows||S.grid[ty][tx]===1) return;
+  const path=pathTo(Math.floor(S.cat.x),Math.floor(S.cat.y),tx,ty);
+  if(path.length){ S.cat.path=path; sfx.click(); }
+});
+
+function toggleMute(){
+  S.muted=!S.muted;
+  $('btnMute').textContent='Sound: '+(S.muted?'Off':'On')+' (M)';
+  if(!S.muted) sfx.click();
+}
+function nextLevel(){ audio(); loadLevel(S.level+1,true); S.mode='play'; show(null); toast(LEVELS[S.level].name+' — find the brass key'); }
+
+$('btnStart').addEventListener('click',()=>{ sfx.click(); startGame(); });
+$('btnResume').addEventListener('click',()=>{ sfx.click(); S.mode='play'; show(null); });
+$('btnNext').addEventListener('click',()=>{ sfx.click(); nextLevel(); });
+$('btnAgain').addEventListener('click',()=>{ sfx.click(); startGame(); });
+$('btnPause').addEventListener('click',()=>{
+  if(S.mode==='play'){ S.mode='pause'; show('ovPause'); }
+  else if(S.mode==='pause'){ S.mode='play'; show(null); }
+});
+$('btnMute').addEventListener('click',toggleMute);
+$('btnRestart').addEventListener('click',()=>{
+  if(S.mode==='play'||S.mode==='pause'){ loadLevel(S.level,true); S.mode='play'; show(null); toast('Lane restarted'); }
+});
+
+/* ---------- boot: show level 1 behind the title ---------- */
+loadLevel(0,false);
+S.mode='start'; show('ovStart');
+
+/* Screenshot staging (?shot=1..4): puts the real game into a representative
+   mid-play state so screenshots are honest renders of this code. Normal
+   play (no parameter) is untouched. */
+(function stageShot(){
+  const shot = new URLSearchParams(location.search).get('shot');
+  if(!shot) return;
+  S.muted = true;
+  const go = (lvl, opt)=>{
+    loadLevel(lvl,false);
+    S.mode='play'; show(null);
+    S.time = opt.time; S.steps = opt.steps; S.lives = opt.lives;
+    S.hasKey = !!opt.key;
+    S.talismans.forEach((t,i)=>{ t.got = i < opt.tal; });
+    S.talGot = opt.tal; S.talAll = opt.tal;
+    const target = opt.key ? S.door : S.key;
+    if(opt.key) S.key = null; // already picked up
+    S.cat.path = pathTo(1,1,target.x,target.y);
+    // walk the cat part-way along its route so the shot is mid-maze
+    const hops = Math.min(opt.hops, Math.max(0,S.cat.path.length-2));
+    for(let i=0;i<hops;i++){ const [x,y]=S.cat.path.shift(); S.cat.x=x+.5; S.cat.y=y+.5; }
+    toast(opt.toast);
+    updateHUD();
+  };
+  if(shot==='1') go(2,{time:74,steps:128,lives:3,tal:2,hops:9,toast:'Bamboo Bend — find the brass key'});
+  else if(shot==='2') go(0,{time:23,steps:41,lives:3,tal:1,hops:6,toast:'First Lane — find the brass key'});
+  else if(shot==='3') go(4,{time:312,steps:486,lives:2,tal:5,key:true,hops:14,toast:'Key held — reach the red door!'});
+  else if(shot==='4'){
+    go(1,{time:96,steps:173,lives:3,tal:4,hops:4,toast:''});
+    S.levelTime=96; S.levelSteps=173; S.cat.x=S.door.x+.5; S.cat.y=S.door.y+.5;
+    levelCleared();
+  }
+})();
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
